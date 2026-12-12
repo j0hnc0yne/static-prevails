@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grimes family tree</title>
+<meta name="claude:search" content="An interactive family tree and family history explorer built from a grandmother's genealogy printouts. Click any ancestor in the branching pedigree chart to read their life story, children, siblings and handwritten notes, then see everyone's lifespans on a timeline and each family line's route from Scotland and Ireland to Kentucky. Similar to a pedigree chart or ancestry tree viewer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Public+Sans:wght@400;600;700&family=Caveat:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1719);--ink:light-dark(#152124,#e6eeee);--mute:light-dark(#566468,#9db0b3);
+--hero:light-dark(#12383f,#0b2529);--heroink:#f1f6f5;--line:light-dark(#d5dfe0,#2a3a3d);--card:light-dark(#ffffff,#152225);
+--panel:light-dark(#f2f6f6,#132024);--acc:#e0573a;
+--grimes:light-dark(#1f7a7c,#4fb3b3);--smith:light-dark(#b0472f,#e57b5f);--wakefield:light-dark(#5f4fa0,#a596e6);--heady:light-dark(#a8740d,#e2b04a);--alexander:light-dark(#2f63ad,#78a6ee);--diebold:light-dark(#a8336f,#e586b6);--family:light-dark(#3d4a4d,#b9c7c9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;line-height:1.05;margin:0;font-weight:700}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--hero);color:var(--heroink);padding-bottom:28px}
+header h1{font-size:clamp(34px,5vw,52px)}
+header p{max-width:68ch;margin:12px 0 0;color:#cfe0de;font-size:17px}
+.stats{display:flex;flex-wrap:wrap;gap:12px 36px;margin-top:22px}
+.stats div{display:flex;flex-direction:column}
+.stats b{font-family:Fraunces,Georgia,serif;font-size:32px;line-height:1}
+.stats span{font-size:14px;color:#b5cbc8}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:20px;font-size:14px;color:#cfe0de}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+#explore{background:var(--hero);padding-top:0}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px;position:relative}
+.tools input{font-size:16px;padding:10px 14px;border-radius:10px;border:1px solid #3c6168;background:#0c2a2f;color:#fff;width:min(340px,100%);min-height:44px}
+.tools input::placeholder{color:#8fb0ad}
+.zoom{display:flex;gap:6px;margin-left:auto}
+.zoom button,.chip{min-height:44px;min-width:44px;border-radius:10px;border:1px solid #3c6168;background:#0c2a2f;color:#fff;cursor:pointer;padding:0 14px}
+#hits{position:absolute;top:50px;left:0;z-index:5;background:var(--card);color:var(--ink);border-radius:10px;box-shadow:0 10px 30px #0006;width:min(340px,100%);overflow:hidden}
+#hits button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 14px;min-height:44px;cursor:pointer;border-bottom:1px solid var(--line)}
+#hits button:hover{background:var(--panel)}
+#hits small{color:var(--mute)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}
+@media(max-width:980px){.stage{grid-template-columns:minmax(0,1fr)}}
+#treebox{background:var(--bg);border-radius:14px;overflow:auto;height:min(72vh,760px);position:relative;border:1px solid #0003}
+#tree{position:relative;transform-origin:0 0}
+#tree svg{position:absolute;inset:0;overflow:visible}
+#tree svg path{fill:none;stroke:var(--line);stroke-width:2}
+#tree svg path.on{stroke:var(--acc);stroke-width:3}
+.gh{position:absolute;top:10px;font-size:13px;color:var(--mute);font-weight:600;width:200px}
+.p{position:absolute;width:200px;height:64px;text-align:left;border:1px solid var(--line);border-left:6px solid var(--c);border-radius:10px;background:var(--card);padding:7px 10px;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:1px;box-shadow:0 1px 2px #0001}
+.p b{font-size:14.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p span{font-size:13px;color:var(--mute)}
+.p:hover{border-color:var(--c)}
+.p.ph{border-style:dashed;border-left-style:solid;background:var(--panel)}
+.p.path{box-shadow:0 0 0 2px var(--acc)}
+.p.sel{background:var(--c);color:#fff;border-color:var(--c)}
+.p.sel span{color:#ffffffd0}
+#panel{background:var(--bg);border-radius:14px;padding:22px;max-height:min(72vh,760px);overflow:auto;border-top:8px solid var(--c)}
+@media(max-width:980px){#panel{max-height:none}}
+#panel h2{font-size:30px}
+.rel{margin:6px 0 14px;color:var(--c);font-weight:700}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 14px}
+dt{color:var(--mute);font-size:14px;padding-top:1px}dd{margin:0}
+#panel h3{font-size:19px;margin:20px 0 8px}
+.lnk{background:none;border:0;padding:0;color:var(--c);font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:0;text-align:left}
+ol.ev,ul.kids{list-style:none;margin:0;padding:0}
+ol.ev li{display:grid;grid-template-columns:4.2em 1fr;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+ol.ev li b{font-variant-numeric:tabular-nums}
+ul.kids li{padding:6px 0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
+ul.kids small{color:var(--mute);font-size:13.5px}
+ul.kids .yl{font-size:12.5px;font-weight:700;color:#fff;background:var(--acc);border-radius:20px;padding:1px 8px}
+.hand{font-family:Caveat,cursive;font-size:22px;line-height:1.25;background:var(--panel);border-radius:10px;padding:12px 14px;margin:0}
+.hand small{display:block;font-family:"Public Sans",sans-serif;font-size:13px;color:var(--mute);margin-top:6px}
+.note{background:light-dark(#fff3ee,#2a1b17);border-radius:10px;padding:10px 12px;font-size:15px;margin:12px 0 0}
+.src{font-size:13.5px;color:var(--mute);margin-top:16px}
+section h2{font-size:clamp(28px,3.6vw,40px)}
+section .lede{color:var(--mute);max-width:70ch;margin:10px 0 22px}
+.alt{background:var(--panel)}
+#spans{position:relative}
+.axis{position:relative;height:22px;margin-left:190px;font-size:13px;color:var(--mute)}
+.axis span{position:absolute;transform:translateX(-50%)}
+.row{display:grid;grid-template-columns:180px minmax(0,1fr);gap:10px;align-items:center;min-height:30px}
+.row button{background:none;border:0;text-align:right;cursor:pointer;font-size:14px;padding:4px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row button:hover{color:var(--acc)}
+.trk{position:relative;height:16px;background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 100%);background-size:calc(100%/9.2) 100%}
+.bar{position:absolute;top:2px;height:12px;border-radius:6px;background:var(--c)}
+.bar.open{background:linear-gradient(90deg,var(--c) 70%,transparent)}
+@media(max-width:600px){.row{grid-template-columns:110px minmax(0,1fr)}.axis{margin-left:120px}.row button{font-size:13px}}
+.routes{display:grid;gap:18px}
+.route h3{font-size:22px;color:var(--c);margin-bottom:8px}
+.steps{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.step{background:var(--bg);border:1px solid var(--line);border-top:5px solid var(--c);border-radius:10px;padding:8px 12px;flex:1 1 150px;max-width:260px}
+.step b{display:block;font-size:15px}
+.step span{font-size:13.5px;color:var(--mute)}
+.meet{margin-top:26px;background:var(--hero);color:var(--heroink);border-radius:14px;padding:20px 22px}
+.meet h3{font-size:24px}.meet p{margin:8px 0 0;color:#d6e6e4;max-width:75ch}
+.gaps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.gap{border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.gap h3{font-size:19px;margin-bottom:6px}
+.gap p{margin:0;font-size:15.5px}
+.gap.key{border:2px solid var(--acc)}
+footer{font-size:13.5px;color:var(--mute)}
+@media(prefers-reduced-motion:no-preference){#treebox{scroll-behavior:smooth}}
+</style>
+</head>
+<body>
+<header class="band">
+<div class="wrap">
+<h1>The Grimes family tree</h1>
+<p>Ida Grimes's family research, laid out so you can follow it. Start on the left with you, then follow the lines back through four family branches to Scotland and Ireland. Click anyone to read their story.</p>
+<div class="stats" id="stats"></div>
+<div class="legend" id="legend"></div>
+</div>
+</header>
+
+<section id="explore" class="band">
+<div class="wrap">
+<div class="tools">
+<input id="q" type="search" placeholder="Find a person, e.g. Heady" autocomplete="off" aria-label="Find a person">
+<div id="hits" hidden></div>
+<div class="zoom"><button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button><button id="zr">Reset</button></div>
+</div>
+<div class="stage">
+<div id="treebox"><div id="tree"></div></div>
+<aside id="panel" aria-live="polite"></aside>
+</div>
+</div>
+</section>
+
+<section class="band" id="lifespans">
+<div class="wrap">
+<h2>Three centuries of lifetimes, 1691 to 2004</h2>
+<p class="lede">Each bar is one direct ancestor's life, coloured by family branch. A faded end means the death date isn't known. Click a name to open that person.</p>
+<div id="spans"></div>
+</div>
+</section>
+
+<section class="band alt" id="journeys">
+<div class="wrap">
+<h2>Every branch led to Cincinnati</h2>
+<p class="lede">The places on each person's record, in order. Three branches came through Pennsylvania and the Grimes branch through Virginia and Tennessee, and all of them met in Kentucky. The Diebolds came from Germany straight to Cincinnati.</p>
+<div class="routes" id="routes"></div>
+<div class="meet">
+<h3>Where the lines meet: West Point, 1870, and Cincinnati, 1921</h3>
+<p>In 1870 John Grimes and the Benjamin Franklin Smith family were both living at West Point in Hardin County, Kentucky. John's son James D. Grimes was about 12 then, and Benjamin's daughter Arabella was 9. They married there in 1882, joining the Grimes line to the Smith, Wakefield, Heady and Alexander lines. Their son Thomas Donovan Grimes moved to Louisville and then Cincinnati, where in 1921 he married Catherine Diebold, the daughter of German immigrants.</p>
+</div>
+</div>
+</section>
+
+<section class="band" id="notes">
+<div class="wrap">
+<h2>What's missing and what to double-check</h2>
+<p class="lede">These pages are Ancestry.com "LifeStory" printouts from 19 June 2016. Ida numbered them by hand and added her own summary sheets. A few gaps and Ancestry mix-ups are worth knowing about.</p>
+<div class="gaps" id="gaps"></div>
+</div>
+</section>
+
+<footer class="band"><div class="wrap">Built from three scans, Ida's numbered pages 1–60. All dates and places are as Ancestry printed them. "abt" means about.</div></footer>
+
+<script>
+{
+const BR={grimes:'Grimes',smith:'Smith',wakefield:'Wakefield',heady:'Heady',alexander:'Alexander',diebold:'Diebold',family:'Your family'};
+const HAND={
+8:'Grandparents — James D. Grimes 1858–1918. Arabella Smith 1861–1915. Married 1882. Katherine Winter 1863–1943. John Diebold 1856–. Married ?',
+18:'Great grandparents — Johnathon Grimes 1806–1870. Sallie Gray 1821–1860. Married. Elizabeth Wakefield 1825–1892. Benjamin Franklin Smith 1818–1885. Married 1841.',
+34:'Great great grandparents — Matthew Grimes ~1783–1860, Virginia – Meade Co., KY. Elizabeth Grimes ~1779–1860, Virginia – Meade Co., KY. Married 1802, VA. William Wakefield 1792–1857, KY. Charlotte Heady 1797–1854, KY. Married 1818, KY.',
+40:'Great-great-great grandparents — Jacob Grimes 1735–1812, VA – VA. Martha Terry 1735 – ?, Northern Ireland – VA. Married 1764, VA. John Wakefield 1757–1812, Philadelphia, PA – Bardstown, KY. Elizabeth Alexander 1768–1842, PA – Bardstown, KY. Married 1786.',
+49:'Great-great-great-great grandparents — Matthew Wakefield 1712–1797, KY. Bridget Banks 1734–1810, PA – KY. Married 1756. James Alexander 1726–1791, born Armagh, Ireland. Rosanna Reed 1742–1792, PA. Married 1760.',
+56:'Great-great-great-great-great grandparents — John Alexander 1691–1777, born Glasgow, Scotland, died PA. Margaret Gleason 1700–1777, born Glasgow, Scotland, died PA. Married 1720, Glasgow, Scotland.'};
+
+// people: id, n name, s sex, br branch, f father, m mother, b birth, bp, by, d death, dp, dy, sum, ev extra events, h hand page, pg source pages, ph placeholder, note
+const P=[
+{id:'you',n:'You',s:'',br:'family',m:'nancy',sum:'The starting point. Every line on this tree runs back from you through your mother.'},
+{id:'nancy',n:'Nancy Grimes Coyne',s:'f',br:'family',f:'charles-e-grimes',m:'ida',sum:'Your mother, daughter of Charles E. Grimes and Ida. The Ancestry printouts count generations from Nancy, so Ancestry\'s "great-grandfather" is your 2nd great-grandfather.'},
+{id:'ida',n:'Ida Grimes',s:'f',br:'family',sum:'Your grandmother, who put this record together. She printed Ancestry.com LifeStory pages for each ancestor on 19 June 2016, numbered every page by hand, and wrote a summary sheet for each generation. Her handwritten labels count from her own generation, so they have one fewer "great" than the labels here.'},
+{id:'charles-e-grimes',n:'Charles E. Grimes',s:'m',br:'grimes',f:'thomas-donovan-grimes',m:'catherine-diebold',b:'19 Jul 1926',bp:'Cincinnati, Ohio',by:1926,d:'2004',dy:2004,sum:'Your grandfather, Ida\'s husband and Nancy\'s father. Born in Cincinnati, the third of four children of Thomas Donovan Grimes and Catherine Diebold. His parents had divorced by 1940, and his father died when he was 17. He has no page of his own in the scans. His details come from his parents\' pages.',pg:'Named on pages 3 and 6'},
+{id:'thomas-donovan-grimes',n:'Thomas Donovan Grimes',s:'m',br:'grimes',f:'james-d-grimes',m:'arabella-smith',b:'8 Apr 1895',bp:'Meade County, Kentucky',by:1895,d:'28 Oct 1943',dp:'Cincinnati, Ohio',dy:1943,sum:'Born in Meade County, Kentucky, and raised in West Point and then Louisville. A 1919 photo shows him in his World War I uniform. In 1921 he married Catherine Diebold in Cincinnati, and the family line moved from Kentucky to Ohio. By 1940 they had divorced. He died in Cincinnati at 48 and is buried in St. Bernard, Ohio.',ev:[[1900,'Living with his parents in West Point, Hardin County'],[1910,'Living in Louisville Ward 11, Jefferson County'],[1915,'His mother Arabella died'],[1918,'His father James D. died'],[1919,'Photographed in his World War I uniform (photo from Julie Grimes Whitmer)'],[1920,'Single, living in Louisville Ward 11 with a brother'],[1930,'Head of household in Cincinnati'],[1932,'Living in Dayton, Ohio; his sister Carrie Hannah died in Jefferson County, KY'],[1935,'Living in Cincinnati'],[1939,'His brother Omer died in Louisville'],[1940,'Divorced, boarding in Cincinnati'],[1942,'Living in Hamilton County, Ohio'],[1943,'Buried in Saint Bernard, Hamilton County, Ohio']],pg:'Pages 4–7. Page 6 shows their 1921 marriage record.'},
+{id:'catherine-diebold',n:'Catherine Diebold',s:'f',br:'diebold',f:'john-diebold',m:'katherine-winter',b:'6 Apr 1900',bp:'Cincinnati, Ohio',by:1900,d:'10 Jan 1985',dp:'Cincinnati, Ohio',dy:1985,sum:'Born in Cincinnati, the youngest of five children of German immigrants John Diebold and Katherine Winter. She married Thomas Donovan Grimes there in 1921 at 21 and had four children. By 1940 she was divorced and head of her own household. She spent her whole life in Cincinnati and died there at 84. A 1918 photo of her, from Julie Grimes Whitmer, is on page 2.',ev:[[1900,'Living with her parents in Cincinnati Ward 13'],[1910,'Living in Cincinnati Ward 14, listed as stepdaughter'],[1918,'Photographed on 3 November'],[1930,'Living in Cincinnati'],[1935,'Living in Cincinnati'],[1940,'Divorced, head of household in Cincinnati'],[1943,'Her mother Katherine died on 4 Oct; Thomas died on 28 Oct'],[1951,'Living in Cincinnati'],[1960,'Living in Cincinnati']],pg:'Pages 1–3'},
+{id:'john-diebold',n:'John Diebold',s:'m',br:'diebold',b:'Sep 1856',bp:'Germany',by:1856,sum:'Born in Germany in 1856. He arrived in America in 1881 and settled in Cincinnati, where he and Katherine Winter had five children between 1888 and 1900. He was head of the household in the 1900 and 1910 censuses. His death date isn\'t recorded.',ev:[[1881,'Arrived in America'],[1900,'Head of household, Cincinnati Ward 13'],[1910,'Head of household, Cincinnati Ward 14'],[1943,'His wife Katherine died in Cincinnati']],h:8,pg:'Pages 15–16'},
+{id:'katherine-winter',n:'Katherine Winter',s:'f',br:'diebold',b:'14 Sep 1863',bp:'Germany',by:1863,d:'4 Oct 1943',dp:'Cincinnati, Ohio',dy:1943,sum:'Born in Germany in 1863. She raised five children in Cincinnati with John Diebold and died there at 80, three weeks before her son-in-law Thomas Grimes. Her parents are unknown.',h:8,pg:'Page 17'},
+{id:'james-d-grimes',n:'James D. Grimes',s:'m',br:'grimes',f:'john-grimes',m:'sallie-gray',b:'14 Mar 1858',bp:'Hardin County, Kentucky',by:1858,d:'31 Mar 1918',dp:'Jefferson County, Kentucky',dy:1918,sum:'Born in Hardin County, Kentucky, the youngest son of John Grimes and Sallie Gray. His mother died when he was two and his father when he was 12. He married Arabella "Bell" Smith in 1882, and they had nine children over 16 years. He died in Jefferson County (Louisville) at 60, three years after Bell.',ev:[[1860,'His mother Sallie died'],[1870,'His father John died in Hardin County'],[1900,'Head of household in West Point, Hardin County'],[1914,'His sister Olive Joann died in Hardin County'],[1915,'His wife Arabella died after 33 years of marriage']],h:8,pg:'Pages 9–11'},
+{id:'arabella-smith',n:'Arabella "Bell" Smith',alt:'Arabella / Aribelle / Bell / Belle',s:'f',br:'smith',f:'benjamin-smith',m:'elizabeth-ann-wakefield',b:'4 Jan 1861',bp:'Kentucky',by:1861,d:'29 May 1915',dp:'Jefferson County, Kentucky',dy:1915,sum:'One of eleven children of Benjamin Franklin Smith and Elizabeth Ann Wakefield. In 1870 her family lived at West Point, Hardin County, the same town as the Grimes family. She married James D. Grimes there in 1882 at 21. They raised nine children in West Point and Louisville. She died at 54.',ev:[[1880,'Single, living with her parents in Louisville'],[1885,'Her father Benjamin died'],[1892,'Her mother Elizabeth Ann died'],[1900,'Living in West Point, Hardin County']],h:8,pg:'Pages 12–14'},
+{id:'john-grimes',n:'John "Johnathan" Grimes',alt:'Johnathan / John',s:'m',br:'grimes',f:'matthew-grimes',m:'elizabeth-grimes',b:'abt 1806',bp:'Virginia',by:1806,d:'1870',dp:'Hardin County, Kentucky',dy:1870,sum:'Born in Virginia. As a boy he moved with his family through Tennessee to Kentucky. With Sallie Gray he had ten children in Meade and Hardin counties. Both his parents and his wife died in 1860. He was living at West Point, Hardin County, in 1870 and died there that year or soon after, at about 64.',ev:[[1850,'Living in Meade County, Kentucky'],[1860,'Living in District 3, Hardin County'],[1860,'His father Matthew and mother Elizabeth both died in Meade County'],[1860,'His wife Sallie died in Hardin County'],[1870,'Living in West Point, Hardin County (post office West Point)']],h:18,pg:'Pages 19–21'},
+{id:'sallie-gray',n:'Sallie (Sarah) Gray',alt:'Sallie / Sarah',s:'f',br:'grimes',b:'abt 1821',bp:'Kentucky',by:1821,d:'1860',dp:'Hardin County, Kentucky',dy:1860,sum:'Born about 1821 in Kentucky. Her parents are unknown. She had three sons and seven daughters with John Grimes and died in Hardin County at about 39. Ancestry gives her death as "between 1860 and 1890". Ida wrote 1860.',h:18,pg:'Pages 22–23'},
+{id:'benjamin-smith',n:'Benjamin Franklin Smith',s:'m',br:'smith',b:'19 Apr 1818',bp:'Kentucky',by:1818,d:'5 Apr 1885',dp:'Hardin County, Kentucky',dy:1885,sum:'Born in Kentucky. His parents are unknown. He married Elizabeth Ann Wakefield in Spencer County in 1841, and they had eleven children over 29 years. The family moved around Louisville, Bullitt County and West Point before he died in Hardin County at 66.',ev:[[1880,'Living in Louisville, Jefferson County, as head of household']],h:18,pg:'Pages 24–25'},
+{id:'elizabeth-ann-wakefield',n:'Elizabeth Ann Wakefield',s:'f',br:'wakefield',f:'william-banks-wakefield',m:'charlotte-heady',b:'abt 1825',bp:'Spencer County, Kentucky',by:1825,d:'1892',dy:1892,sum:'Eldest daughter of William Banks Wakefield and Charlotte Heady. She married Benjamin Franklin Smith at 16. Census records follow her family from Louisville to Bullitt County, West Point and back to Louisville. They were married 43 years.',ev:[[1850,'Living in Louisville District 1, Jefferson County'],[1854,'Her mother Charlotte died at Wakefield, Spencer County'],[1857,'Her father William Banks Wakefield died'],[1860,'Living in District 1, Bullitt County'],[1870,'Living in West Point, Hardin County'],[1880,'Living in Louisville'],[1885,'Her husband Benjamin died in Hardin County']],h:18,pg:'Pages 26–28'},
+{id:'matthew-grimes',n:'Matthew Grimes',s:'m',br:'grimes',f:'jacob-grimes',m:'martha-terry',b:'abt 1783',bp:'Montgomery County, Virginia',by:1783,d:'1860',dp:'Meade County, Kentucky',dy:1860,sum:'The youngest of Jacob and Martha\'s ten children. He married Elizabeth in Virginia in 1802. Their children were born in Virginia, then Tennessee around 1811–12, then Kentucky. He and Elizabeth both died in Meade County in 1860, after 58 years of marriage.',ev:[[1807,'His brother Enoch died in Tennessee'],[1812,'His father Jacob died in Montgomery County, VA']],h:34,pg:'Pages 29–31'},
+{id:'elizabeth-grimes',n:'Elizabeth Grimes',s:'f',br:'grimes',b:'abt 1779',bp:'Montgomery County, Virginia',by:1779,d:'1860',dp:'Meade County, Kentucky',dy:1860,sum:'Born about 1779 in Montgomery County, Virginia. Her maiden name and parents aren\'t recorded, and Ancestry lists her only by her married name. She lived to about 81.',h:34,pg:'Pages 32–33'},
+{id:'william-banks-wakefield',n:'William Banks Wakefield',s:'m',br:'wakefield',f:'john-wakefield',m:'elizabeth-alexander',b:'22 Mar 1792',bp:'Nelson County, Kentucky',by:1792,d:'1857',dy:1857,sum:'Born in Nelson County, Kentucky, near Bardstown, to John Wakefield and Elizabeth Alexander. He married Charlotte Heady in 1818 and they had nine children. He died in 1857, three years after Charlotte.',ev:[[1812,'His father John died in Bardstown'],[1842,'His mother Elizabeth died in Bardstown']],h:34,pg:'Pages 35–36'},
+{id:'charlotte-heady',n:'Charlotte Heady',s:'f',br:'heady',f:'james-heady',m:'eleanor-jackson',b:'1797',bp:'Bloomfield, Nelson County, Kentucky',by:1797,d:'5 Aug 1854',dp:'Wakefield, Spencer County, Kentucky',dy:1854,sum:'Born in Bloomfield, Kentucky, into a large family. One brother was a doctor, James Jackson Heady. Another was known as "Devil Tom". She married William Banks Wakefield at 21 and died at Wakefield, Spencer County, at 57.',ev:[[1837,'Both parents died: James at Fairfield, Eleanor at Bloomfield'],[1850,'Living in Louisville District 1, Jefferson County']],h:34,pg:'Pages 37–39'},
+{id:'jacob-grimes',n:'Jacob Grimes',s:'m',br:'grimes',b:'1735',bp:'Montgomery County, Virginia',by:1735,d:'12 Apr 1812',dp:'Montgomery County, Virginia',dy:1812,sum:'The earliest Grimes in the record. His parents are unknown. He lived his whole life in Montgomery County, Virginia, in the Blue Ridge near today\'s Blacksburg and Christiansburg. He married Martha Terry in 1764 and had ten children over 23 years. He died at 77.',h:40,pg:'Pages 41–42'},
+{id:'martha-terry',n:'Martha Terry',s:'f',br:'grimes',b:'1735',bp:'Northern Ireland',by:1735,dp:'Montgomery County, Virginia',sum:'Born in Northern Ireland in 1735. She married Jacob Grimes in Montgomery County, Virginia, in 1764 and died there. Her death date isn\'t known. Ida wrote "1735 – ?".',ev:[[1812,'Her husband Jacob died after 48 years of marriage']],h:40,pg:'Pages 43–45'},
+{id:'john-wakefield',n:'John Wakefield',s:'m',br:'wakefield',f:'matthew-wakefield',m:'bridget-banks',b:'3 Feb 1757',bp:'Philadelphia, Pennsylvania',by:1757,d:'1812',dp:'Bardstown, Nelson County, Kentucky',dy:1812,sum:'Born in Philadelphia, the only son of Matthew Wakefield and Bridget Banks. He married Elizabeth Alexander in Cumberland County, Pennsylvania, in 1786. By 1792 they were near Bardstown, Kentucky, where he died at 55.',ev:[[1797,'His father Matthew died in Nelson County, KY'],[1810,'His mother Bridget died in Kentucky']],h:40,pg:'Page 46'},
+{id:'elizabeth-alexander',n:'Elizabeth Alexander',s:'f',br:'alexander',f:'james-alexander',m:'rosanna-reed',b:'1768',bp:'Kishacoquillas Valley, Pennsylvania',by:1768,d:'1842',dp:'Bardstown, Nelson County, Kentucky',dy:1842,sum:'The only child of James Alexander and Rosanna Reed, born in the Kishacoquillas Valley of central Pennsylvania. She married John Wakefield at 18 and moved to Kentucky. She lived 30 years after John died and died in Bardstown at 74.',ev:[[1791,'Her father James died in Kishacoquillas Valley'],[1792,'Her mother Rosanna died in Menno, Mifflin County, PA'],[1812,'Her husband John died in Bardstown']],h:40,pg:'Pages 47–48'},
+{id:'james-heady',n:'James Heady',s:'m',br:'heady',b:'1758',by:1758,d:'1837',dp:'Fairfield, Nelson County, Kentucky',dy:1837,sum:'Charlotte Heady\'s father. He appears only on Charlotte\'s pages, so little else is recorded about him.',pg:'Pages 37–38'},
+{id:'eleanor-jackson',n:'Eleanor Jackson',s:'f',br:'heady',b:'1760',by:1760,d:'1837',dp:'Bloomfield, Spencer County, Kentucky',dy:1837,sum:'Charlotte Heady\'s mother. She died the same year as her husband James. Her maiden name was given to her son, Dr. James Jackson Heady.',pg:'Pages 37–38'},
+{id:'matthew-wakefield',n:'Matthew Wakefield',s:'m',br:'wakefield',b:'1712',bp:'Aughrim, Galway, Ireland',by:1712,d:'13 Dec 1797',dp:'Nelson County, Kentucky',dy:1797,sum:'Born in Aughrim, County Galway, Ireland. He had one son, John, with Bridget Banks in Philadelphia in 1757. He followed the family to Kentucky and died in Nelson County at 85.',note:'Ancestry also shows Matthew married to Elizabeth Alexander, who was really his son John\'s wife, with seven children born 1788–1809. Some of them were born after Matthew died. They are almost certainly John and Elizabeth\'s children and are listed under John here.',h:49,pg:'Pages 50–51'},
+{id:'bridget-banks',n:'Bridget Banks',s:'f',br:'wakefield',b:'1734',bp:'Somerset County, Pennsylvania',by:1734,d:'1810',dp:'Kentucky',dy:1810,sum:'Born in Somerset County, Pennsylvania. Her son John was born in Philadelphia when she was 23. She went to Kentucky too and died there at 76. Ida notes that she and Matthew married in 1756.',h:49,pg:'Page 52'},
+{id:'james-alexander',n:'James Alexander',s:'m',br:'alexander',f:'john-alexander',m:'margaret-glasson',b:'20 Feb 1726',bp:'Armagh, Northern Ireland',by:1726,d:'10 May 1791',dp:'Kishacoquillas Valley, Mifflin County, Pennsylvania',dy:1791,sum:'Born in Armagh, Ireland, to Scottish parents who had moved there from Glasgow. The family came to Pennsylvania by 1730. He married Rosanna Reed in Chambersburg in 1760 and died in the Kishacoquillas Valley at 65.',ev:[[1777,'His father John, mother Margaret and brother Hugh all died this year']],h:49,pg:'Pages 53–54'},
+{id:'rosanna-reed',n:'Rosanna Reed',s:'f',br:'alexander',b:'1742',bp:'Chambersburg, Pennsylvania',by:1742,d:'1792',dp:'Menno, Mifflin County, Pennsylvania',dy:1792,sum:'Born in Chambersburg, Pennsylvania. She married James Alexander there at 18. Her parents are unknown. She died the year after James, at 50.',h:49,pg:'Page 55'},
+{id:'john-alexander',n:'John Alexander',s:'m',br:'alexander',f:'thomas-alexander',m:'marion-peddie',b:'1691',bp:'Glasgow, Lanarkshire, Scotland',by:1691,d:'1777',dp:'Chambersburg, Franklin County, Pennsylvania',dy:1777,sum:'The earliest ancestor here with full dates. He was baptized in Glasgow on 27 September 1691 and married Margaret Glasson there in 1720. Their children were born in Glasgow, then Armagh in Ireland, then Chester County, Pennsylvania. He died in Chambersburg at 86, in the same year as Margaret.',ev:[[1691,'Baptized 27 September in Glasgow']],h:56,pg:'Pages 57–58'},
+{id:'margaret-glasson',n:'Margaret Glasson',alt:'Ida spelled it Gleason',s:'f',br:'alexander',f:'robert-glasson',b:'1700',bp:'Glasgow, Lanarkshire, Scotland',by:1700,d:'1777',dp:'Chambersburg, Franklin County, Pennsylvania',dy:1777,sum:'Born in Glasgow, daughter of Robert Glasson. She married John Alexander at 20 and moved with him to Ireland and then Pennsylvania. She died in Chambersburg in 1777 after 57 years of marriage.',h:56,pg:'Pages 59–60'},
+{id:'thomas-alexander',n:'Thomas Alexander',s:'m',br:'alexander',sum:'John Alexander\'s father. He is named on John\'s page, with no dates or places.',pg:'Page 57'},
+{id:'marion-peddie',n:'Marion Peddie',s:'f',br:'alexander',sum:'John Alexander\'s mother. She is named on John\'s page, with no dates or places.',pg:'Page 57'},
+{id:'robert-glasson',n:'Robert Glasson',s:'m',br:'alexander',b:'abt 1675',by:1675,sum:'Margaret Glasson\'s father. He was 25 when she was born in Glasgow in 1700. Her mother isn\'t named.',pg:'Page 59'}
+];
+
+// couples: a, b, mar [year, text], kids [name, dates, note, id]
+const C=[
+{a:'charles-e-grimes',b:'ida',kids:[['Nancy Grimes Coyne','','your mother','nancy']]},
+{a:'thomas-donovan-grimes',b:'catherine-diebold',mar:[1921,'25 Apr 1921, Cincinnati, Ohio'],kids:[['Thelma Bertha','18 Jan 1920–1988','Ohio'],['Alma','abt 1924–','Ohio'],['Charles E.','19 Jul 1926–2004','born Cincinnati','charles-e-grimes'],['Richard','abt 1929–','Ohio']]},
+{a:'john-diebold',b:'katherine-winter',kids:[['Anna','Nov 1888–','Ohio'],['John','Aug 1891–','Ohio'],['Francis (a daughter)','Jul 1895–','Ohio'],['Jacob','Jan 1898–','Ohio'],['Catherine','6 Apr 1900–1985','born Cincinnati','catherine-diebold']]},
+{a:'james-d-grimes',b:'arabella-smith',mar:[1882,'4 May 1882, Hardin County, Kentucky'],kids:[['Mamie','1 Feb 1883–','Kentucky'],['Elmer J. "Buck"','29 Aug 1884–1956','Kentucky'],['Carrie Hannah','25 Nov 1888–1932','born Hardin County; died Jefferson County'],['Omer W.','11 Apr 1889–1939','born and died Louisville'],['Blanche','3 Dec 1889–1996','Kentucky'],['Kenneth','9 Dec 1891 or 1892–1945','listed twice, a year apart'],['Thomas Donovan','8 Apr 1895–1943','born Meade County','thomas-donovan-grimes'],['Emmett L.','Dec 1899–','Kentucky']],more:'Ancestry says nine children; eight are named.'},
+{a:'john-grimes',b:'sallie-gray',kids:[['Margaret','abt 1838–1878','Kentucky'],['Martha','1840–1874','born Hardin County'],['Olive Joann','20 Jun 1842–1914','born Grayson County'],['William','abt 1846–1882','born Hardin County'],['Susan E. (Buckman)','14 Feb 1848–1933','born Hardin County'],['Sarah','abt 1851–1873','Kentucky'],['Mary A.','1854–1921','born Hardin County'],['James D.','14 Mar 1858–1918','born Hardin County','james-d-grimes'],['Virginia Jane','abt 1859–','born Hardin County']]},
+{a:'benjamin-smith',b:'elizabeth-ann-wakefield',mar:[1841,'9 May 1841, Spencer County, Kentucky'],kids:[['Charlotte','1843–1927','born Spencer County'],['Louisa / Eloise','abt 1845–',''],['Peter','20 Mar 1853–1932','born Jefferson County'],['Alice','13 Dec 1857–1943',''],['Arabella "Bell"','4 Jan 1861–1915','','arabella-smith'],['B. F. Jr.','abt 1862–',''],['Blanch','13 Dec 1865–1956',''],['Elmer E.','Nov 1866–1957',''],['Elma','abt 1868–',''],['Hattie / Harriot','abt 1872–',''],['Hillie','abt 1872–','']]},
+{a:'matthew-grimes',b:'elizabeth-grimes',mar:[1802,'1802, Virginia'],kids:[['Bird Grimes/Graham','abt 1803–abt 1846','probably born Virginia; died Grayson County, KY'],['John "Johnathan"','abt 1806–after 1870','born Virginia','john-grimes'],['Margaret Barbara','30 Oct 1811–1882','born Tennessee'],['Robert Grimes/Graham','abt 1812–abt 1854','born Tennessee; died Grayson County, KY'],['William','abt 1831–','born Kentucky']]},
+{a:'william-banks-wakefield',b:'charlotte-heady',mar:[1818,'26 Nov 1818, Nelson County, Kentucky'],kids:[['Elizabeth Ann','abt 1825–1892','born Spencer County','elizabeth-ann-wakefield'],['Robert','1828–',''],['Susan','abt 1835–',''],['Charlotte','abt 1836–',''],['Rebecca','4 Jul 1839–1917',''],['Lois Eliza','1839–1943','']],more:'Nine children in all; six are named.'},
+{a:'jacob-grimes',b:'martha-terry',mar:[1764,'1764, Montgomery County, Virginia'],kids:[['Amos','1760–1840','born Augusta County, VA; died Washington County, KY'],['Enoch','1762–1807','died Tennessee'],['Aron','1765–','born Montgomery County, VA'],['Olive','1766–','Virginia'],['Jonathan','abt 1766–1827','born Floyd County, VA'],['Aditha','1772–','Virginia'],['Martha','1773–','Virginia'],['John Silas','18 Jan 1778–6 May 1851','died Kentucky'],['Jacob','1780–Apr 1850','died Floyd County, VA'],['Matthew','abt 1783–1860','born Montgomery County, VA','matthew-grimes']]},
+{a:'john-wakefield',b:'elizabeth-alexander',mar:[1786,'1786, Cumberland County, Pennsylvania'],kids:[['Matthew','24 Oct 1788–1871','Nelson County, KY *'],['James Alexander','16 Jul 1790–','Nelson County, KY *'],['William Banks','22 Mar 1792–1857','born Nelson County, KY','william-banks-wakefield'],['Bridget','19 Jul 1796–','Nelson County, KY *'],['Robert','3 Sep 1802–','*'],['Elizabeth','23 Oct 1804–1870','*'],['Reed Alexander','20 Feb 1806–1854','*'],['Mary Samuels','22 Aug 1809–','*']],more:'* Ancestry attached these children to Matthew Wakefield by mistake. They belong with John and Elizabeth.'},
+{a:'james-heady',b:'eleanor-jackson',kids:[['Thomas "Devil Tom"','1780–1852','died Bloomfield or Bardstown'],['Stillwell','1782–23 Oct 1852','died Wilsonville, Spencer County'],['Rebecca','1786–22 Sep 1835','died Nelson County'],['Elizabeth','1789–1833','died Spencer, Indiana'],['Esquire','1792–2 Mar 1845','died Spencer, Indiana'],['Jane','1793–1812','died Spencer County'],['Charlotte','1797–1854','born Bloomfield','charlotte-heady'],['Dr. James Jackson','6 Dec 1798–1876','born Bloomfield'],['Zerelda','1 Apr 1825–Sep 1838','dates doubtful †'],['Emeline','8 Apr 1827–1917','dates doubtful †'],['John E.','1831–14 Feb 1836','dates doubtful †']],more:'† Eleanor would have been 65–71 when these three were born. They are probably grandchildren, filed one generation too high.'},
+{a:'matthew-wakefield',b:'bridget-banks',mar:[1756,'1756 (Ida\'s note)'],kids:[['John','3 Feb 1757–1812','born Philadelphia','john-wakefield']]},
+{a:'james-alexander',b:'rosanna-reed',mar:[1760,'1760, Chambersburg, Pennsylvania'],kids:[['Elizabeth','1768–1842','born Kishacoquillas Valley, PA','elizabeth-alexander']]},
+{a:'john-alexander',b:'margaret-glasson',mar:[1720,'1720, Glasgow, Scotland'],kids:[['Hugh Sr.','23 Jan 1724–30 Mar 1777','born Glasgow; died Philadelphia'],['James','20 Feb 1726–1791','born Armagh, Ireland','james-alexander'],['Margaret','1727–1805','born Lanarkshire, Scotland'],['Rachel (Vance)','1730–1815','born Armagh, Ireland'],['John','1730–1792','born Chester, Pennsylvania']]},
+{a:'thomas-alexander',b:'marion-peddie',kids:[['John','1691–1777','baptized Glasgow','john-alexander']]},
+{a:'robert-glasson',kids:[['Margaret','1700–1777','born Glasgow','margaret-glasson']]}
+];
+
+const ROUTES=[
+{br:'alexander',t:'Alexander: Scotland → Ireland → Pennsylvania → Kentucky',s:[['Glasgow, Scotland','1691–1724: John baptized, married Margaret, son Hugh born'],['Armagh, Ireland','1726–30: James and Rachel born'],['Chester & Chambersburg, PA','1730–1777: settled; John and Margaret died in 1777'],['Kishacoquillas Valley, PA','1768: Elizabeth born; James died here in 1791'],['Bardstown, Kentucky','By 1792: Elizabeth and John Wakefield settled here']]},
+{br:'wakefield',t:'Wakefield: Ireland → Philadelphia → Kentucky',s:[['Aughrim, Galway, Ireland','1712: Matthew born'],['Philadelphia, PA','1757: John born'],['Cumberland County, PA','1786: John married Elizabeth Alexander'],['Nelson County, KY','1792: William Banks born near Bardstown'],['Spencer County, KY','1825: Elizabeth Ann born']]},
+{br:'heady',t:'Heady: rooted around Bloomfield, Kentucky',s:[['Bloomfield, Nelson County, KY','1797: Charlotte born'],['Nelson County, KY','1818: married William Banks Wakefield'],['Louisville, KY','1850: living in Louisville District 1'],['Wakefield, Spencer County, KY','1854: Charlotte died']]},
+{br:'grimes',t:'Grimes: Virginia → Tennessee → Kentucky → Ohio',s:[['Northern Ireland','1735: Martha Terry born'],['Montgomery County, VA','1735–1812: Jacob\'s whole life; Matthew born 1783'],['Tennessee','1811–12: Matthew\'s children born here'],['Meade & Grayson Counties, KY','By 1831: family in Kentucky; Matthew died 1860'],['West Point, Hardin County, KY','1858–1900: James D. born, married, raised his family'],['Louisville, KY','1910–1920: Thomas Donovan living here'],['Cincinnati, OH','1921: Thomas married Catherine Diebold; Charles born 1926']]},
+{br:'diebold',t:'Diebold and Winter: Germany → Cincinnati',s:[['Germany','1856: John Diebold born; 1863: Katherine Winter born'],['Arrival in America','1881: John arrived'],['Cincinnati, OH','1888–1900: five children born; Catherine born 1900'],['Cincinnati, OH','1921: Catherine married Thomas Donovan Grimes']]},
+{br:'smith',t:'Smith: around Louisville and Hardin County',s:[['Kentucky','1818: Benjamin Franklin Smith born'],['Spencer County, KY','1841: married Elizabeth Ann Wakefield'],['Louisville','1850: living in District 1'],['Bullitt County','1860: living in District 1'],['West Point, Hardin County','1870: family here; Arabella aged 9'],['Hardin County','1885: Benjamin died']]}
+];
+
+const GAPS=[
+['key','Charles and Ida have no pages of their own','Charles E. Grimes appears only on his parents\' pages, and there are no pages for Ida. Their marriage and Nancy\'s birth aren\'t recorded in these scans, so you could fill those in.'],
+['key','Catherine Diebold, "stepdaughter"','In the 1900 census Catherine is John Diebold\'s daughter, but in 1910 she is listed as his stepdaughter. On her handwritten page Ida first wrote "Michael Winter" next to Katherine Winter, then crossed it out and wrote John Diebold. Catherine\'s father is worth confirming.'],
+['','Crowded birth dates in James D.\'s family','Carrie Hannah (Nov 1888), Omer (Apr 1889) and Blanche (Dec 1889) can\'t all be right. Kenneth appears twice, born 9 Dec 1891 and 9 Dec 1892.'],
+['','Matthew Wakefield\'s "second marriage"','Ancestry shows Matthew Wakefield (1712–1797) married to Elizabeth Alexander, with seven children born 1788–1809. Elizabeth was his son John\'s wife, and some of those children were born after Matthew died. They are listed under John and Elizabeth here.'],
+['','Three Heady children with impossible dates','Zerelda (1825), Emeline (1827) and John E. (1831) are listed as Charlotte Heady\'s siblings, but their mother Eleanor would have been 65–71. They are probably a generation later.'],
+['','Two deaths for "Devil Tom" Heady','Thomas Heady\'s death appears twice, on 23 May 1852 at Bloomfield and on 23 Nov 1852 at Bardstown. One is probably a duplicate record.'],
+['','Dates that run long','Martha Terry has no death date, so Ancestry kept counting her age to 116. Matthew Grimes\'s son William (born about 1831) would have arrived when Elizabeth was about 52. Both are worth checking against original records.'],
+['','Unknown maiden names and parents','Elizabeth Grimes (1779–1860) appears only under her married name. Nothing is recorded about the parents of Sallie Gray, Benjamin Franklin Smith, Jacob Grimes, Martha Terry, Bridget Banks or Rosanna Reed. These are the places where the tree stops.']
+];
+
+const by=Object.fromEntries(P.map(p=>[p.id,p]));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kidsOf=id=>P.filter(p=>p.f===id||p.m===id);
+
+// generations
+const gen={you:0};
+(function walk(id){for(const k of ['f','m']){const pid=by[id][k];if(pid){gen[pid]=gen[id]+1;walk(pid)}}})('you');
+const relWord=(g,s)=>{
+ const w=s==='m'?['father','grandfather']:s==='f'?['mother','grandmother']:['parent','grandparent'];
+ if(g===0)return'You';if(g===1)return'Your '+w[0];if(g===2)return'Your '+w[1];
+ const k=g-2;return'Your '+(k===1?'great-':(k===2?'2nd':k===3?'3rd':k+'th')+' great-')+w[1];
+};
+const genHead=g=>g===0?'You':g===1?'Parent':g===2?'Grandparents':g===3?'Great-grandparents':(g-2===2?'2nd':g-2===3?'3rd':(g-2)+'th')+' great-grandparents';
+const life=p=>p.b||p.d?`${p.b?p.b.replace(/^.*?(abt )?(\d{4})$/,(m,a,y)=>(a||'')+y):'?'} – ${p.d?p.d.replace(/^.*?(after )?(\d{4})$/,(m,a,y)=>(a||'')+y):'?'}`:(p.ph?'not in these scans':({you:'start here',nancy:'your mother',ida:'compiled this record'})[p.id]||'no dates recorded');
+
+// stats + legend
+{
+ const real=P.filter(p=>!p.ph&&gen[p.id]>=2);
+ const named=real.length+C.reduce((n,c)=>n+c.kids.filter(k=>!k[3]).length,0);
+ const ys=real.filter(p=>p.by).map(p=>p.by);
+ document.getElementById('stats').innerHTML=[[real.length,'direct ancestors'],[named,'people named in all'],[Math.min(...ys),'earliest birth year, about'],[Math.max(...Object.values(gen)),'generations back from you']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+ document.getElementById('legend').innerHTML=['grimes','diebold','smith','wakefield','heady','alexander'].map(k=>`<span><i style="background:var(--${k})"></i>${BR[k]} line</span>`).join('');
+}
+
+// tree layout
+const W=200,H=64,GX=52,RH=78,TOP=40,L=14;
+const pos={};let leaf=0;
+(function lay(id){
+ const p=by[id],ps=[p.f,p.m].filter(Boolean);
+ ps.forEach(lay);
+ const y=ps.length?ps.reduce((s,q)=>s+pos[q].y,0)/ps.length:TOP+(leaf++)*RH;
+ pos[id]={x:L+gen[id]*(W+GX),y};
+})('you');
+const maxG=Math.max(...Object.values(gen));
+// compact: pull parentless ancestors next to their spouse, then re-centre children
+{
+ const ids=Object.keys(pos),spouse={};
+ for(const c of C)if(c.a&&c.b){spouse[c.a]=[c.b,1];spouse[c.b]=[c.a,0]}
+ for(let g=maxG;g>=0;g--){
+  const col=ids.filter(i=>gen[i]===g);
+  for(const i of col){const ps=[by[i].f,by[i].m].filter(Boolean);if(ps.length)pos[i].y=ps.reduce((s,q)=>s+pos[q].y,0)/ps.length}
+  for(const i of col){
+   const p=by[i];if(p.f||p.m||!spouse[i])continue;
+   const [sp,first]=spouse[i];if(!(sp in pos))continue;
+   const y=pos[sp].y+(first?-RH:RH);
+   if(col.every(o=>o===i||Math.abs(pos[o].y-y)>=RH-1))pos[i].y=y;
+  }
+ }
+ const top=Math.min(...ids.map(i=>pos[i].y));
+ for(const i of ids)pos[i].y+=TOP-top;
+}
+const TW=L*2+(maxG+1)*(W+GX)-GX,TH=Math.max(...Object.values(pos).map(p=>p.y))+RH;
+const tree=document.getElementById('tree');
+tree.style.width=TW+'px';tree.style.height=TH+'px';
+let edges='';
+for(const p of P){if(!(p.id in pos))continue;for(const k of ['f','m']){const q=p[k];if(!q)continue;const a=pos[p.id],b=pos[q];const x1=a.x+W,y1=a.y+H/2,x2=b.x,y2=b.y+H/2,mx=x1+GX/2;edges+=`<path data-e="${p.id}>${q}" d="M${x1} ${y1}H${mx}V${y2}H${x2}"/>`}}
+tree.innerHTML=`<svg width="${TW}" height="${TH}" aria-hidden="true">${edges}</svg>`+
+ [...Array(maxG+1).keys()].map(g=>`<div class="gh" style="left:${L+g*(W+GX)}px">${genHead(g)}</div>`).join('')+
+ P.filter(p=>p.id in pos).map(p=>`<button class="p${p.ph?' ph':''}" id="n-${p.id}" data-id="${p.id}" style="left:${pos[p.id].x}px;top:${pos[p.id].y}px;--c:var(--${p.br})"><b>${esc(p.n)}</b><span>${esc(life(p))}</span></button>`).join('');
+
+// zoom
+let z=innerWidth<600?.8:1;
+const box=document.getElementById('treebox');
+const applyZ=()=>{tree.style.transform=`scale(${z})`;tree.parentElement.style.setProperty('--z',z);tree.style.marginBottom=(TH*z-TH)+'px';tree.style.marginRight=(TW*z-TW)+'px'};
+applyZ();
+document.getElementById('zi').onclick=()=>{z=Math.min(1.4,z+.15);applyZ()};
+document.getElementById('zo').onclick=()=>{z=Math.max(.4,z-.15);applyZ()};
+document.getElementById('zr').onclick=()=>{z=innerWidth<600?.8:1;applyZ();box.scrollTo(0,0)};
+
+// panel
+const panel=document.getElementById('panel');
+const btn=(id,label)=>`<button class="lnk" data-id="${id}">${esc(label)}</button>`;
+function events(p){
+ const ev=[];
+ if(p.b)ev.push([p.by,`Born${p.bp?' in '+p.bp:''}${/\d{1,2} \w{3}/.test(p.b)?' ('+p.b+')':''}`]);
+ for(const c of C.filter(c=>c.a===p.id||c.b===p.id)){
+  const sp=c.a===p.id?c.b:c.a;
+  if(c.mar&&sp)ev.push([c.mar[0],`Married ${by[sp].n}, ${c.mar[1]}`]);
+  for(const k of c.kids){const y=(k[1].match(/\d{4}/)||[])[0];if(y)ev.push([+y,`${/^(Thelma|Alma|Mamie|Carrie|Blanche|Anna|Francis|Catherine|Charlotte|Louisa|Alice|Arabella|Blanch|Elma|Hattie|Hillie|Margaret|Martha|Olive|Susan|Sarah|Mary|Virginia|Aditha|Rebecca|Lois|Bridget|Elizabeth|Rachel|Jane|Zerelda|Emeline|Nancy)/.test(k[0])?'Daughter':'Son'} ${k[0]} born`])}
+ }
+ for(const e of p.ev||[])ev.push(e);
+ if(p.d)ev.push([p.dy,`Died${p.dp?' in '+p.dp:''}${/\d{1,2} \w{3}/.test(p.d)?' ('+p.d+')':''}`]);
+ else if(p.dp)ev.push([9999,`Died in ${p.dp}, date unknown`]);
+ return ev.filter(e=>e[0]).sort((a,b)=>a[0]-b[0]);
+}
+function show(id,scroll){
+ const p=by[id];if(!p)return;
+ document.querySelectorAll('.p.sel,.p.path').forEach(e=>e.classList.remove('sel','path'));
+ document.querySelectorAll('#tree path.on').forEach(e=>e.classList.remove('on'));
+ // path to you
+ let c=id;const onPath=[];
+ while(c&&c!=='you'){const child=P.find(q=>q.f===c||q.m===c);if(!child)break;onPath.push(c);const e=tree.querySelector(`path[data-e="${child.id}>${c}"]`);if(e)e.classList.add('on');c=child.id}
+ onPath.forEach(x=>document.getElementById('n-'+x)?.classList.add('path'));
+ document.getElementById('n-you').classList.add('path');
+ const el=document.getElementById('n-'+id);el?.classList.add('sel');
+ panel.style.setProperty('--c',`var(--${p.br})`);
+ const couples=C.filter(c=>c.a===id||c.b===id);
+ const parents=[p.f,p.m].filter(Boolean);
+ const sibC=C.find(c=>c.kids.some(k=>k[3]===id));
+ const sibs=sibC?sibC.kids.filter(k=>k[3]!==id):[];
+ const g=gen[id];
+ let h=`<h2>${esc(p.n)}</h2><p class="rel">${esc(relWord(g,p.s))}${g>=3?` · ${BR[p.br]} line`:''}</p>`;
+ if(p.alt)h+=`<p class="src" style="margin-top:-8px">Also written: ${esc(p.alt)}</p>`;
+ h+='<dl>';
+ if(p.b||p.bp)h+=`<dt>Born</dt><dd>${esc([p.b,p.bp].filter(Boolean).join(', '))}</dd>`;
+ if(p.d||p.dp)h+=`<dt>Died</dt><dd>${esc([p.d||'date unknown',p.dp].filter(Boolean).join(', '))}</dd>`;
+ for(const c of couples){const sp=c.a===id?c.b:c.a;if(sp)h+=`<dt>Married</dt><dd>${btn(sp,by[sp].n)}${c.mar?', '+esc(c.mar[1]):''}</dd>`}
+ if(parents.length)h+=`<dt>Parents</dt><dd>${parents.map(q=>btn(q,by[q].n)).join(' &amp; ')}</dd>`;
+ else if(g>=4)h+=`<dt>Parents</dt><dd>Not recorded</dd>`;
+ const ch=P.find(q=>q.f===id||q.m===id);
+ if(ch)h+=`<dt>Your line</dt><dd>continues through ${btn(ch.id,ch.n)}</dd>`;
+ h+='</dl>';
+ h+=`<p>${esc(p.sum)}</p>`;
+ if(p.note)h+=`<p class="note">${esc(p.note)}</p>`;
+ const ev=events(p);
+ if(ev.length>1)h+=`<h3>Life events</h3><ol class="ev">${ev.map(e=>`<li><b>${e[0]===9999?'—':e[0]}</b><span>${esc(e[1])}</span></li>`).join('')}</ol>`;
+ for(const c of couples){if(!c.kids.length)continue;
+  h+=`<h3>Children${c.kids.length>1?' ('+c.kids.length+')':''}</h3><ul class="kids">${c.kids.map(k=>`<li>${k[3]?btn(k[3],k[0]):`<span>${esc(k[0])}</span>`}<small>${esc([k[1],k[2]].filter(Boolean).join(' · '))}</small>${k[3]&&k[3]!=='you'?'<span class="yl">your line</span>':''}</li>`).join('')}</ul>`;
+  if(c.more)h+=`<p class="src">${esc(c.more)}</p>`}
+ if(sibs.length)h+=`<h3>Brothers and sisters</h3><ul class="kids">${sibs.map(k=>`<li><span>${esc(k[0])}</span><small>${esc([k[1],k[2]].filter(Boolean).join(' · '))}</small></li>`).join('')}</ul>`;
+ if(p.h)h+=`<h3>Ida's handwritten page ${p.h}</h3><p class="hand">${esc(HAND[p.h])}<small>Her labels count from her own generation, so add one "great" for you.</small></p>`;
+ if(p.pg)h+=`<p class="src">Source: Ida's ${esc(p.pg.replace(/^P/,'p'))}</p>`;
+ panel.innerHTML=h;panel.scrollTop=0;
+ if(scroll&&el){const r=box.getBoundingClientRect();box.scrollTo({left:pos[id].x*z-r.width/2+W*z/2,top:pos[id].y*z-r.height/2+H*z/2})}
+ if(location.hash!=='#'+id)history.replaceState(null,'','#'+id);
+}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-id]');if(!t)return;const fromTree=t.closest('#tree');show(t.dataset.id,!fromTree);if(!fromTree&&!t.closest('#panel')&&!t.closest('#hits'))document.getElementById('explore').scrollIntoView()});
+
+// search
+const q=document.getElementById('q'),hits=document.getElementById('hits');
+q.addEventListener('input',()=>{
+ const s=q.value.trim().toLowerCase();
+ if(!s){hits.hidden=true;return}
+ const m=P.filter(p=>(p.n+' '+(p.alt||'')+' '+(p.bp||'')+' '+(p.dp||'')).toLowerCase().includes(s)).slice(0,8);
+ hits.innerHTML=m.length?m.map(p=>`<button data-id="${p.id}">${esc(p.n)} <small>${esc(life(p))}</small></button>`).join(''):'<button disabled>No match on the tree</button>';
+ hits.hidden=false;
+});
+hits.addEventListener('click',()=>{hits.hidden=true;q.value=''});
+q.addEventListener('keydown',e=>{if(e.key==='Enter'){hits.querySelector('button[data-id]')?.click()}if(e.key==='Escape'){hits.hidden=true}});
+
+// lifespans
+{
+ const A=1670,B=2010,pc=y=>(y-A)/(B-A)*100;
+ const rows=P.filter(p=>p.by&&gen[p.id]>=2).sort((a,b)=>a.by-b.by);
+ const ticks=[1700,1750,1800,1850,1900,1950,2000];
+ document.getElementById('spans').innerHTML=`<div class="axis">${ticks.map(t=>`<span style="left:${pc(t)}%">${t}</span>`).join('')}</div>`+
+ rows.map(p=>{const end=p.dy||p.by+60;return`<div class="row"><button data-id="${p.id}">${esc(p.n)}</button><div class="trk" style="background-size:${100/((B-A)/25)}% 100%;background-position:${pc(1700)}% 0"><div class="bar${p.dy&&!p.dq?'':' open'}" title="${esc(life(p))}" style="--c:var(--${p.br});left:${pc(p.by)}%;width:${pc(end)-pc(p.by)}%"></div></div></div>`}).join('');
+}
+
+// routes + gaps
+document.getElementById('routes').innerHTML=ROUTES.map(r=>`<div class="route" style="--c:var(--${r.br})"><h3>${esc(r.t)}</h3><div class="steps">${r.s.map(s=>`<div class="step"><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join('')}</div></div>`).join('');
+document.getElementById('gaps').innerHTML=GAPS.map(g=>`<div class="gap ${g[0]}"><h3>${esc(g[1])}</h3><p>${esc(g[2])}</p></div>`).join('');
+
+const start=location.hash.slice(1);
+show(by[start]?start:'jacob-grimes',!!by[start]);
+if(!by[start])box.scrollTop=pos.you.y*z-box.clientHeight/2+H*z/2;
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(by[h])show(h,true)});
+}
+</script>
+</body>
+</html>
